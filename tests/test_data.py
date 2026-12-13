@@ -110,3 +110,54 @@ async def test_one_failing_optional_request_leaves_the_rest():
     assert result["realise_annee"] is None
     assert result["prix_pre_positif"] is None
     assert result["solde"] == 0
+
+
+def month_row(energy, gains):
+    return [
+        {"pdlId": PDL_PROD, "energy": energy, "financial": gains, "financialWithGaranty": gains}
+    ]
+
+
+def asked_months(call):
+    return sorted(b["month"] for p, b in call.requests if p == "sales2/listOfPdlMonth/")
+
+
+async def test_year_total_adds_every_month_of_the_year():
+    data = responses()
+    data["sales2/listOfPdlMonth/|2026-03"] = month_row(10, 2.0)
+    result = await values(data)
+    assert result["vente_annee_energie"] == pytest.approx(22.5)
+    assert result["vente_annee_gains"] == pytest.approx(5.5)
+    assert result["annee"] == 2026
+
+
+async def test_year_total_starts_when_the_meter_was_put_in_service():
+    data = responses()
+    data["pdl/list/"]["PDLS"][0]["DATE_MISE_EN_SERVICE"] = "2026-10-05"
+    call = FakeCall(data)
+    await collect(call, date(2026, 12, 13))
+    assert asked_months(call) == ["2026-10", "2026-11", "2026-12"]
+
+
+async def test_old_meter_is_counted_from_january_only():
+    data = responses()
+    data["pdl/list/"]["PDLS"][0]["DATE_MISE_EN_SERVICE"] = "2023-08-15"
+    call = FakeCall(data)
+    await collect(call, date(2026, 2, 3))
+    assert asked_months(call) == ["2026-01", "2026-02"]
+
+
+async def test_current_month_without_enedis_data_keeps_the_year_total():
+    data = responses()
+    data["sales2/listOfPdlMonth/|2026-03"] = month_row(10, 2.0)
+    data["sales2/listOfPdlMonth/|2026-12"] = {"message": "profiled data is not complete"}
+    result = await values(data)
+    assert result["vente_annee_gains"] == pytest.approx(2.0)
+
+
+async def test_missing_past_month_gives_an_unknown_total():
+    data = responses()
+    data["sales2/listOfPdlMonth/|2026-03"] = {"message": "profiled data is not complete"}
+    result = await values(data)
+    assert result["vente_annee_gains"] is None
+    assert result["vente_annee_energie"] is None

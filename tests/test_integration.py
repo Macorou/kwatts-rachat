@@ -114,6 +114,9 @@ async def test_sensors_show_the_account_values(hass, server):
     assert state("contrat").state.endswith("au PRE+")
     assert state("contrat").attributes["commission_kwatts"] == 25.0
     assert state("protect_fin").state == "2027-03-31"
+    assert float(state("vente_annee_gains").state) == pytest.approx(3.5)
+    assert float(state("vente_annee_energie").state) == pytest.approx(12.5)
+    assert state("vente_annee_gains").attributes["annee"] == 2026
     assert state("vente_mois_gains").attributes["mois"] == "2026-12"
     assert state("vente_precedent_gains").attributes["mois"] == "2026-11"
 
@@ -121,7 +124,7 @@ async def test_sensors_show_the_account_values(hass, server):
 async def test_no_entity_collides_with_the_other_kwatts_integration(hass, server):
     await setup(hass)
     ids = hass.states.async_entity_ids("sensor")
-    assert len(ids) == 20
+    assert len(ids) == 22
     assert all(i.startswith("sensor.kwatts_rachat_") for i in ids)
 
 

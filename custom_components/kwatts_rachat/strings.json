@@ -64,6 +64,12 @@
       "vente_precedent_effet_protect": {
         "name": "Protect effect last month"
       },
+      "vente_annee_energie": {
+        "name": "Energy sold this year"
+      },
+      "vente_annee_gains": {
+        "name": "Sales this year"
+      },
       "donnees_enedis_jusquau": {
         "name": "Enedis data up to"
       },

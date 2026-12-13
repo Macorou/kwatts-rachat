@@ -64,6 +64,12 @@
       "vente_precedent_effet_protect": {
         "name": "Effet Protect le mois précédent"
       },
+      "vente_annee_energie": {
+        "name": "Énergie vendue cette année"
+      },
+      "vente_annee_gains": {
+        "name": "Gains de vente cette année"
+      },
       "donnees_enedis_jusquau": {
         "name": "Données Enedis jusqu'au"
       },

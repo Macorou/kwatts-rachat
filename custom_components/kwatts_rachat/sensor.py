@@ -79,6 +79,13 @@ SENSORS: tuple[KWattsSensor, ...] = (
     _euro("reserve_constituee"),
     *_month("vente_mois", "mois", True),
     *_month("vente_precedent", "mois_precedent", False),
+    _energy(
+        "vente_annee_energie",
+        state_class=SensorStateClass.TOTAL,
+        reset="annee",
+        attributes={"annee": "annee"},
+    ),
+    _euro("vente_annee_gains", reset="annee", attributes={"annee": "annee"}),
     KWattsSensor(key="donnees_enedis_jusquau", device_class=SensorDeviceClass.DATE),
     _energy(
         "estimation_mois_energie",

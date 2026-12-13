@@ -83,6 +83,31 @@ async def _month_sales(call, producers: list, month: str) -> tuple[dict, dict]:
     return result, protections
 
 
+async def _year_sales(call, producers: list, today: date, known: dict) -> dict:
+    """Total vendu depuis janvier, ou depuis la mise en service si elle est plus récente.
+
+    `known` évite de redemander les mois déjà lus. Le mois en cours sans données
+    Enedis compte pour zéro ; un mois passé manquant rend le total inconnu.
+    """
+    starts = [_day(m.get("DATE_MISE_EN_SERVICE")) for m in producers]
+    january = today.replace(month=1, day=1)
+    start = max(january, min(starts)) if all(starts) else january
+
+    energy, gains = 0.0, 0.0
+    for number in range(start.month, today.month + 1):
+        month = f"{today.year}-{number:02d}"
+        sales = known.get(month)
+        if sales is None:
+            sales, _ = await _month_sales(call, producers, month)
+        if sales["energie"] is None or sales["gains"] is None:
+            if number == today.month:
+                continue
+            return {"energie": None, "gains": None}
+        energy += sales["energie"]
+        gains += sales["gains"]
+    return {"energie": energy, "gains": gains}
+
+
 async def collect(call, today: date) -> dict:
     """Interroge kWatts via `call(chemin, corps)` et renvoie toutes les valeurs."""
     meters_reply = await call("pdl/list/", {"active": 1})
@@ -117,6 +142,13 @@ async def collect(call, today: date) -> dict:
         result[f"vente_mois_{key}"] = value
     for key, value in previous_sales.items():
         result[f"vente_precedent_{key}"] = value
+
+    year = await _year_sales(
+        call, producers, today, {month: current_sales, previous: previous_sales}
+    )
+    result["annee"] = today.year
+    result["vente_annee_energie"] = year["energie"]
+    result["vente_annee_gains"] = year["gains"]
 
     # Date des derniers coefficients Enedis (le site affiche la veille)
     detail = await call(

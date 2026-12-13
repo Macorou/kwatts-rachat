@@ -29,6 +29,8 @@ def responses():
                 "LIQUID_BALANCE": 0,
             },
         },
+        # Mois sans autre réponse : aucune vente.
+        "sales2/listOfPdlMonth/": [],
         "sales2/listOfPdlMonth/|2026-12": [
             {
                 "pdlId": PDL_PROD,
