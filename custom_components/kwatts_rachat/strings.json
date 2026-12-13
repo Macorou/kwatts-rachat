@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "kWatts account",
-        "description": "Read only. Home Assistant stores the email and password unencrypted.",
+        "description": "Read only. Home Assistant stores the email and the password, the latter encrypted.",
         "data": {
           "email": "E-mail",
           "password": "Password"

@@ -15,14 +15,15 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import KWattsAuthError, KWattsClient, KWattsError
-from .const import DOMAIN
+from .const import CONF_PASSWORD_ENCRYPTED, DOMAIN
+from .secret import async_encrypt
 
 EMAIL = TextSelector(TextSelectorConfig(type=TextSelectorType.EMAIL))
 PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
 class KWattsConfigFlow(ConfigFlow, domain=DOMAIN):
-    VERSION = 1
+    VERSION = 2
 
     async def _check(self, email: str, password: str) -> dict[str, str]:
         client = KWattsClient(async_get_clientsession(self.hass), email, password)
@@ -43,7 +44,13 @@ class KWattsConfigFlow(ConfigFlow, domain=DOMAIN):
                 user_input[CONF_EMAIL], user_input[CONF_PASSWORD]
             )
             if not errors:
-                return self.async_create_entry(title="kWatts Rachat", data=user_input)
+                data = {
+                    CONF_EMAIL: user_input[CONF_EMAIL],
+                    CONF_PASSWORD_ENCRYPTED: await async_encrypt(
+                        self.hass, user_input[CONF_PASSWORD]
+                    ),
+                }
+                return self.async_create_entry(title="kWatts Rachat", data=data)
         schema = vol.Schema(
             {vol.Required(CONF_EMAIL): EMAIL, vol.Required(CONF_PASSWORD): PASSWORD}
         )
@@ -60,8 +67,9 @@ class KWattsConfigFlow(ConfigFlow, domain=DOMAIN):
                 entry.data[CONF_EMAIL], user_input[CONF_PASSWORD]
             )
             if not errors:
+                encrypted = await async_encrypt(self.hass, user_input[CONF_PASSWORD])
                 return self.async_update_reload_and_abort(
-                    entry, data_updates={CONF_PASSWORD: user_input[CONF_PASSWORD]}
+                    entry, data_updates={CONF_PASSWORD_ENCRYPTED: encrypted}
                 )
         return self.async_show_form(
             step_id="reauth_confirm",

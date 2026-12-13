@@ -74,7 +74,8 @@ async def test_config_flow_creates_the_entry(hass, server):
     result = await hass.config_entries.flow.async_configure(form["flow_id"], CREDENTIALS)
     await hass.async_block_till_done()
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"] == CREDENTIALS
+    assert result["data"]["email"] == CREDENTIALS["email"]
+    assert "secret-de-test" not in str(dict(result["data"]))
     assert result["result"].unique_id == "a@example.test"
 
 
@@ -137,7 +138,8 @@ async def test_refused_password_asks_to_type_it_again(hass, server):
     )
     await hass.async_block_till_done()
     assert result["reason"] == "reauth_successful"
-    assert entry.data["password"] == "nouveau-secret"
+    assert "nouveau-secret" not in str(dict(entry.data))
+    assert server.passwords[-1] == "nouveau-secret"
 
 
 async def test_outage_retries_later(hass, server):
@@ -156,3 +158,51 @@ async def test_password_is_not_logged(hass, server, caplog):
     server.error = KWattsConnectionError("kWatts injoignable")
     await setup(hass)
     assert "secret-de-test" not in caplog.text
+
+
+async def test_password_saved_by_version_1_gets_encrypted(hass, server, hass_storage):
+    entry = await setup(hass)  # entrée au format 0.1.0 : mot de passe en clair
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.version == 2
+    assert "password" not in entry.data
+    assert "secret-de-test" not in str(dict(entry.data))
+    assert hass_storage["kwatts_rachat.key"]["data"]["key"]
+    assert server.passwords == [] or server.passwords[-1] == "secret-de-test"
+
+
+async def test_client_receives_the_decrypted_password(hass, server, monkeypatch):
+    received = []
+    original = KWattsClient.__init__
+
+    def init(client, session, email, password):
+        received.append(password)
+        original(client, session, email, password)
+
+    monkeypatch.setattr(KWattsClient, "__init__", init)
+    entry = await setup(hass)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert received == ["secret-de-test", "secret-de-test"]
+
+
+async def test_lost_key_asks_for_the_password_again(hass, server, hass_storage):
+    entry = await setup(hass)
+    await hass.config_entries.async_unload(entry.entry_id)
+    hass_storage["kwatts_rachat.key"]["data"]["key"] = "clé abîmée"
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    flows = hass.config_entries.flow.async_progress()
+    assert flows[0]["context"]["source"] == "reauth"
+    await hass.config_entries.flow.async_configure(
+        flows[0]["flow_id"], {"password": "secret-de-test"}
+    )
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+
+
+async def test_removing_the_integration_removes_the_key(hass, server, hass_storage):
+    entry = await setup(hass)
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert "kwatts_rachat.key" not in hass_storage

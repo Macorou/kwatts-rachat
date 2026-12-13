@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Compte kWatts",
-        "description": "Lecture seule. L'e-mail et le mot de passe sont enregistrés par Home Assistant, non chiffrés.",
+        "description": "Lecture seule. Home Assistant enregistre l'e-mail et le mot de passe, ce dernier chiffré.",
         "data": {
           "email": "E-mail",
           "password": "Mot de passe"

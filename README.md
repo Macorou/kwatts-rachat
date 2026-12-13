@@ -23,8 +23,17 @@ catégorie « Intégration », puis télécharger « kWatts Rachat » et redéma
 
 ## Identifiants
 
-Home Assistant enregistre l'e-mail et le mot de passe **non chiffrés** dans
-`.storage`, donc aussi dans les sauvegardes. Le jeton de session reste en mémoire
+Le mot de passe est enregistré **chiffré** dans la configuration de Home
+Assistant ; l'e-mail reste en clair. La clé est dans un fichier à part,
+`.storage/kwatts_rachat.key`. Cela empêche de lire le mot de passe dans la seule
+configuration, mais **pas** avec tous les fichiers de Home Assistant ou une
+sauvegarde complète : la clé doit y être pour que la reconnexion soit
+automatique. Gardez des sauvegardes chiffrées et un mot de passe unique.
+
+Depuis la version 0.1.0, le mot de passe est chiffré au premier redémarrage. Les
+sauvegardes faites avant le contiennent encore en clair.
+
+Le jeton de session reste en mémoire
 et est renouvelé quand kWatts le refuse. Si le mot de passe change, Home
 Assistant le redemande.
 

@@ -29,8 +29,10 @@ complément de `daxharry/hacs_kwatts` (couleur du jour, prix estimé, spot).
 `POST /api_front/login/` avec e-mail et mot de passe renvoie un jeton de session,
 envoyé ensuite en `Authorization: Bearer`. Le jeton reste en mémoire. Un 401
 (`{"message":"unauthorized"}`) déclenche une seule reconnexion. Si la connexion
-est refusée, Home Assistant demande de ressaisir le mot de passe. E-mail et mot de
-passe sont stockés par Home Assistant dans `.storage`, non chiffrés.
+est refusée, Home Assistant demande de ressaisir le mot de passe. Celui-ci est
+stocké chiffré (Fernet), la clé dans `.storage/kwatts_rachat.key` : protection
+contre la lecture de la configuration seule, pas contre l'accès à tous les
+fichiers.
 
 ## Structure
 - `api.py` : connexion, reconnexion, erreurs. Sans dépendance à Home Assistant.
