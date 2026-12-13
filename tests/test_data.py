@@ -1,0 +1,112 @@
+"""Calcul des valeurs à partir des réponses kWatts."""
+
+from datetime import date
+
+import pytest
+
+from custom_components.kwatts_rachat.data import collect
+from tests.fake_kwatts import PDL_PROD, FakeCall, responses
+
+
+async def values(data=None, today=date(2026, 12, 13)):
+    return await collect(FakeCall(data), today)
+
+
+async def test_account_balances():
+    result = await values()
+    assert result["solde"] == 0
+    assert result["disponible"] == 0
+    assert result["reserve"] == 50
+    assert result["reserve_constituee"] == 30
+
+
+async def test_current_month_sales_match_the_market_place_page():
+    result = await values()
+    assert result["vente_mois_energie"] == pytest.approx(12.5)
+    assert result["vente_mois_gains"] == pytest.approx(3.5)
+    assert result["vente_mois_prix_moyen"] == 28.0
+    assert result["vente_mois_effet_protect"] == 0
+
+
+async def test_month_without_sales_has_no_average_price():
+    result = await values()
+    assert result["vente_precedent_energie"] == 0
+    assert result["vente_precedent_prix_moyen"] is None
+
+
+async def test_protect_guarantee_replaces_the_negative_gain():
+    data = responses()
+    data["sales2/listOfPdlMonth/|2026-12"] = [
+        {"pdlId": PDL_PROD, "energy": 10, "financial": -4.0, "financialWithGaranty": 0}
+    ]
+    result = await values(data)
+    assert result["vente_mois_gains"] == 0
+    assert result["vente_mois_effet_protect"] == 4.0
+
+
+async def test_enedis_date_is_shown_like_the_site():
+    assert (await values())["donnees_enedis_jusquau"] == date(2026, 12, 7)
+
+
+async def test_incomplete_enedis_data_gives_unknown_not_zero():
+    data = responses()
+    data["sales2/listOfPdlMonth/|2026-12"] = {"message": "profiled data is not complete"}
+    data["sales2/listOfPdl15min/"] = {"message": "profiled data is not complete"}
+    result = await values(data)
+    assert result["vente_mois_energie"] is None
+    assert result["vente_mois_gains"] is None
+    assert result["donnees_enedis_jusquau"] is None
+
+
+async def test_dashboard_estimate():
+    result = await values()
+    assert result["estimation_mois_energie"] == pytest.approx(20.5)
+    assert result["estimation_mois_gains"] == pytest.approx(5.25)
+
+
+async def test_year_forecast_and_realised():
+    result = await values()
+    assert result["prevision_annuelle"] == pytest.approx(520.25)
+    assert result["realise_annee"] == 0
+
+
+async def test_last_published_market_price():
+    result = await values()
+    assert result["prix_pre_positif"] == pytest.approx(190.5)
+    assert result["prix_pre_positif_mois"] == "2026-11"
+
+
+async def test_contract_and_protect():
+    result = await values()
+    assert result["contrat"] == "Contrat de test au PRE+"
+    assert result["contrat_commission"] == 25.0
+    assert result["contrat_duree_mois"] == 12
+    assert result["contrat_signe_le"] == date(2026, 1, 10)
+    assert result["mise_en_service"] == date(2026, 1, 15)
+    assert result["protect_fin"] == date(2027, 3, 31)
+    assert result["protect_cout_mensuel"] == 4
+
+
+async def test_previous_month_of_january_is_december_of_the_year_before():
+    call = FakeCall()
+    call.data["sales2/listOfPdlMonth/|2027-01"] = []
+    await collect(call, date(2027, 1, 5))
+    months = [b["month"] for p, b in call.requests if p == "sales2/listOfPdlMonth/"]
+    assert months == ["2027-01", "2026-12"]
+
+
+async def test_no_producer_meter_is_an_error():
+    data = responses()
+    data["pdl/list/"] = {"STATUS": "Success", "PDLS": []}
+    with pytest.raises(ValueError):
+        await values(data)
+
+
+async def test_one_failing_optional_request_leaves_the_rest():
+    data = responses()
+    data["account/salesOfYearByPdl/"] = None
+    data["market/monthlyPrices/"] = {"STATUS": "Failed"}
+    result = await values(data)
+    assert result["realise_annee"] is None
+    assert result["prix_pre_positif"] is None
+    assert result["solde"] == 0

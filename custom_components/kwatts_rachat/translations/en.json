@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "kWatts account",
+        "description": "Read only. Home Assistant stores the email and password unencrypted.",
+        "data": {
+          "email": "E-mail",
+          "password": "Password"
+        }
+      },
+      "reauth_confirm": {
+        "title": "kWatts password",
+        "description": "kWatts refused the login. Enter the password again.",
+        "data": {
+          "password": "Password"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "kWatts refused this email or password.",
+      "cannot_connect": "Cannot reach kWatts, try again in a few minutes."
+    },
+    "abort": {
+      "already_configured": "This account is already set up.",
+      "reauth_successful": "Signed in again."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "solde": {
+        "name": "Balance"
+      },
+      "disponible": {
+        "name": "Available to withdraw"
+      },
+      "reserve": {
+        "name": "Reserve"
+      },
+      "reserve_constituee": {
+        "name": "Reserve funded"
+      },
+      "vente_mois_energie": {
+        "name": "Energy sold this month"
+      },
+      "vente_mois_gains": {
+        "name": "Sales this month"
+      },
+      "vente_mois_prix_moyen": {
+        "name": "Average price this month"
+      },
+      "vente_mois_effet_protect": {
+        "name": "Protect effect this month"
+      },
+      "vente_precedent_energie": {
+        "name": "Energy sold last month"
+      },
+      "vente_precedent_gains": {
+        "name": "Sales last month"
+      },
+      "vente_precedent_prix_moyen": {
+        "name": "Average price last month"
+      },
+      "vente_precedent_effet_protect": {
+        "name": "Protect effect last month"
+      },
+      "donnees_enedis_jusquau": {
+        "name": "Enedis data up to"
+      },
+      "estimation_mois_energie": {
+        "name": "Estimated export this month"
+      },
+      "estimation_mois_gains": {
+        "name": "Estimated sales this month"
+      },
+      "prevision_annuelle": {
+        "name": "Yearly gross revenue forecast"
+      },
+      "realise_annee": {
+        "name": "Sales booked this year"
+      },
+      "prix_pre_positif": {
+        "name": "Monthly PRE+ market price"
+      },
+      "contrat": {
+        "name": "Contract"
+      },
+      "protect_fin": {
+        "name": "kWatts Protect end date"
+      }
+    }
+  }
+}

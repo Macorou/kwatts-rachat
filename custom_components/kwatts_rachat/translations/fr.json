@@ -1,0 +1,93 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Compte kWatts",
+        "description": "Lecture seule. L'e-mail et le mot de passe sont enregistrés par Home Assistant, non chiffrés.",
+        "data": {
+          "email": "E-mail",
+          "password": "Mot de passe"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Mot de passe kWatts",
+        "description": "kWatts a refusé la connexion. Saisissez à nouveau le mot de passe.",
+        "data": {
+          "password": "Mot de passe"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "E-mail ou mot de passe refusé par kWatts.",
+      "cannot_connect": "kWatts est injoignable, réessayez dans quelques minutes."
+    },
+    "abort": {
+      "already_configured": "Ce compte est déjà configuré.",
+      "reauth_successful": "Reconnexion réussie."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "solde": {
+        "name": "Solde"
+      },
+      "disponible": {
+        "name": "Disponible au retrait"
+      },
+      "reserve": {
+        "name": "Réserve"
+      },
+      "reserve_constituee": {
+        "name": "Réserve constituée"
+      },
+      "vente_mois_energie": {
+        "name": "Énergie vendue ce mois"
+      },
+      "vente_mois_gains": {
+        "name": "Gains de vente ce mois"
+      },
+      "vente_mois_prix_moyen": {
+        "name": "Prix de rachat moyen ce mois"
+      },
+      "vente_mois_effet_protect": {
+        "name": "Effet Protect ce mois"
+      },
+      "vente_precedent_energie": {
+        "name": "Énergie vendue le mois précédent"
+      },
+      "vente_precedent_gains": {
+        "name": "Gains de vente le mois précédent"
+      },
+      "vente_precedent_prix_moyen": {
+        "name": "Prix de rachat moyen le mois précédent"
+      },
+      "vente_precedent_effet_protect": {
+        "name": "Effet Protect le mois précédent"
+      },
+      "donnees_enedis_jusquau": {
+        "name": "Données Enedis jusqu'au"
+      },
+      "estimation_mois_energie": {
+        "name": "Estimation énergie injectée ce mois"
+      },
+      "estimation_mois_gains": {
+        "name": "Estimation gains ce mois"
+      },
+      "prevision_annuelle": {
+        "name": "Prévision de revenu annuel brut"
+      },
+      "realise_annee": {
+        "name": "Ventes comptabilisées cette année"
+      },
+      "prix_pre_positif": {
+        "name": "Prix de marché PRE+ mensuel"
+      },
+      "contrat": {
+        "name": "Contrat"
+      },
+      "protect_fin": {
+        "name": "Fin de kWatts Protect"
+      }
+    }
+  }
+}
