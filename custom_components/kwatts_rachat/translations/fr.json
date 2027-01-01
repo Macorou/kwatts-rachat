@@ -70,6 +70,12 @@
       "vente_annee_gains": {
         "name": "Gains de vente cette année"
       },
+      "vente_totale_energie": {
+        "name": "Énergie vendue au total"
+      },
+      "vente_totale_gains": {
+        "name": "Gains de vente au total"
+      },
       "donnees_enedis_jusquau": {
         "name": "Données Enedis jusqu'au"
       },

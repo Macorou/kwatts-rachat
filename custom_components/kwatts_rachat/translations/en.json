@@ -70,6 +70,12 @@
       "vente_annee_gains": {
         "name": "Sales this year"
       },
+      "vente_totale_energie": {
+        "name": "Total energy sold"
+      },
+      "vente_totale_gains": {
+        "name": "Total sales"
+      },
       "donnees_enedis_jusquau": {
         "name": "Enedis data up to"
       },

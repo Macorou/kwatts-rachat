@@ -124,7 +124,7 @@ async def test_sensors_show_the_account_values(hass, server):
 async def test_no_entity_collides_with_the_other_kwatts_integration(hass, server):
     await setup(hass)
     ids = hass.states.async_entity_ids("sensor")
-    assert len(ids) == 22
+    assert len(ids) == 24
     assert all(i.startswith("sensor.kwatts_rachat_") for i in ids)
 
 
@@ -209,3 +209,15 @@ async def test_removing_the_integration_removes_the_key(hass, server, hass_stora
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
     assert "kwatts_rachat.key" not in hass_storage
+
+
+async def test_overall_total_survives_new_year_without_reset(hass, server, freezer):
+    freezer.move_to("2027-01-01 12:00:00")
+    await setup(hass)
+    total = hass.states.get("sensor.kwatts_rachat_vente_totale_energie")
+    assert float(total.state) == pytest.approx(12.5)
+    assert total.attributes["state_class"] == "total"
+    assert "last_reset" not in total.attributes
+    assert str(total.attributes["depuis"]) == "2026-01-15"
+    gains = hass.states.get("sensor.kwatts_rachat_vente_totale_gains")
+    assert float(gains.state) == pytest.approx(3.5)

@@ -29,10 +29,13 @@ class KWattsCoordinator(DataUpdateCoordinator[dict]):
             update_interval=UPDATE_INTERVAL,
         )
         self.client = client
+        self._archive: dict = {}
 
     async def _async_update_data(self) -> dict:
         try:
-            return await collect(self.client.call, dt_util.now().date())
+            return await collect(
+                self.client.call, dt_util.now().date(), self._archive
+            )
         except KWattsAuthError as err:
             raise ConfigEntryAuthFailed(str(err)) from err
         except (KWattsError, ValueError) as err:

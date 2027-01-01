@@ -45,6 +45,7 @@ Assistant le redemande.
 | `vente_mois_energie`, `_gains`, `_prix_moyen`, `_effet_protect` | Ma place de marché |
 | `vente_precedent_*` (mêmes quatre, mois précédent) | Ma place de marché |
 | `vente_annee_energie`, `vente_annee_gains` (total depuis janvier) | Ma place de marché, mois par mois |
+| `vente_totale_energie`, `vente_totale_gains` (cumul depuis la mise en service, jamais remis à zéro) | Ma place de marché, mois par mois |
 | `donnees_enedis_jusquau` | Ma place de marché |
 | `estimation_mois_energie`, `estimation_mois_gains` | Tableau de bord |
 | `prevision_annuelle`, `realise_annee` | Mes gains |

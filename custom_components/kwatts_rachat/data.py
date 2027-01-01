@@ -83,24 +83,32 @@ async def _month_sales(call, producers: list, month: str) -> tuple[dict, dict]:
     return result, protections
 
 
-async def _year_sales(call, producers: list, today: date, known: dict) -> dict:
-    """Total vendu depuis janvier, ou depuis la mise en service si elle est plus récente.
-
-    `known` évite de redemander les mois déjà lus. Le mois en cours sans données
-    Enedis compte pour zéro ; un mois passé manquant rend le total inconnu.
-    """
+def _service_start(producers: list) -> date | None:
+    """Première mise en service ; None si une date manque."""
     starts = [_day(m.get("DATE_MISE_EN_SERVICE")) for m in producers]
-    january = today.replace(month=1, day=1)
-    start = max(january, min(starts)) if all(starts) else january
+    return min(starts) if all(starts) else None
 
+
+async def _sales_since(
+    call, producers: list, start: date, today: date, known: dict
+) -> dict:
+    """Total vendu du mois de `start` au mois en cours.
+
+    `known` évite de redemander les mois déjà lus et reçoit les nouveaux. Le mois
+    en cours sans données Enedis compte pour zéro ; un mois passé manquant rend le
+    total inconnu.
+    """
     energy, gains = 0.0, 0.0
-    for number in range(start.month, today.month + 1):
-        month = f"{today.year}-{number:02d}"
-        sales = known.get(month)
-        if sales is None:
-            sales, _ = await _month_sales(call, producers, month)
+    current = today.strftime("%Y-%m")
+    day = start.replace(day=1)
+    while day <= today:
+        month = day.strftime("%Y-%m")
+        day = (day + timedelta(days=32)).replace(day=1)
+        if month not in known:
+            known[month], _ = await _month_sales(call, producers, month)
+        sales = known[month]
         if sales["energie"] is None or sales["gains"] is None:
-            if number == today.month:
+            if month == current:
                 continue
             return {"energie": None, "gains": None}
         energy += sales["energie"]
@@ -108,8 +116,13 @@ async def _year_sales(call, producers: list, today: date, known: dict) -> dict:
     return {"energie": energy, "gains": gains}
 
 
-async def collect(call, today: date) -> dict:
-    """Interroge kWatts via `call(chemin, corps)` et renvoie toutes les valeurs."""
+async def collect(call, today: date, archive: dict | None = None) -> dict:
+    """Interroge kWatts via `call(chemin, corps)` et renvoie toutes les valeurs.
+
+    `archive` garde d'un appel à l'autre les mois des années passées, pour ne pas
+    les redemander à chaque actualisation.
+    """
+    archive = {} if archive is None else archive
     meters_reply = await call("pdl/list/", {"active": 1})
     meters = meters_reply.get("PDLS") if isinstance(meters_reply, dict) else None
     producers = [m for m in meters or [] if str(m.get("TYPE")) == "1"]
@@ -143,12 +156,31 @@ async def collect(call, today: date) -> dict:
     for key, value in previous_sales.items():
         result[f"vente_precedent_{key}"] = value
 
-    year = await _year_sales(
-        call, producers, today, {month: current_sales, previous: previous_sales}
+    known = {**archive, month: current_sales, previous: previous_sales}
+    service = _service_start(producers)
+    january = today.replace(month=1, day=1)
+    year = await _sales_since(
+        call, producers, max(january, service or january), today, known
     )
     result["annee"] = today.year
     result["vente_annee_energie"] = year["energie"]
     result["vente_annee_gains"] = year["gains"]
+
+    # Cumul depuis la mise en service, jamais remis à zéro
+    total = {"energie": None, "gains": None}
+    if service:
+        total = await _sales_since(call, producers, service, today, known)
+    result["vente_totale_energie"] = total["energie"]
+    result["vente_totale_gains"] = total["gains"]
+    result["vente_totale_depuis"] = service
+    # Le mois précédent peut encore être complété par Enedis : pas archivé.
+    archive.update(
+        (key, sales)
+        for key, sales in known.items()
+        if key < january.strftime("%Y-%m")
+        and key != previous
+        and None not in (sales["energie"], sales["gains"])
+    )
 
     # Date des derniers coefficients Enedis (le site affiche la veille)
     detail = await call(

@@ -92,7 +92,7 @@ async def test_previous_month_of_january_is_december_of_the_year_before():
     call.data["sales2/listOfPdlMonth/|2027-01"] = []
     await collect(call, date(2027, 1, 5))
     months = [b["month"] for p, b in call.requests if p == "sales2/listOfPdlMonth/"]
-    assert months == ["2027-01", "2026-12"]
+    assert months[:2] == ["2027-01", "2026-12"]
 
 
 async def test_no_producer_meter_is_an_error():
@@ -142,9 +142,11 @@ async def test_year_total_starts_when_the_meter_was_put_in_service():
 async def test_old_meter_is_counted_from_january_only():
     data = responses()
     data["pdl/list/"]["PDLS"][0]["DATE_MISE_EN_SERVICE"] = "2023-08-15"
-    call = FakeCall(data)
-    await collect(call, date(2026, 2, 3))
-    assert asked_months(call) == ["2026-01", "2026-02"]
+    data["sales2/listOfPdlMonth/|2025-12"] = month_row(10, 2.0)
+    data["sales2/listOfPdlMonth/|2026-01"] = month_row(5, 1.0)
+    result = await values(data, date(2026, 2, 3))
+    assert result["vente_annee_energie"] == pytest.approx(5)
+    assert result["vente_annee_gains"] == pytest.approx(1.0)
 
 
 async def test_current_month_without_enedis_data_keeps_the_year_total():
@@ -161,3 +163,52 @@ async def test_missing_past_month_gives_an_unknown_total():
     result = await values(data)
     assert result["vente_annee_gains"] is None
     assert result["vente_annee_energie"] is None
+
+
+async def test_overall_total_is_not_reset_on_new_year():
+    result = await values(today=date(2027, 1, 1))
+    assert result["vente_annee_energie"] == 0
+    assert result["vente_totale_energie"] == pytest.approx(12.5)
+    assert result["vente_totale_gains"] == pytest.approx(3.5)
+    assert result["vente_totale_depuis"] == date(2026, 1, 15)
+
+
+async def test_overall_total_covers_several_years():
+    data = responses()
+    data["pdl/list/"]["PDLS"][0]["DATE_MISE_EN_SERVICE"] = "2024-11-20"
+    data["sales2/listOfPdlMonth/|2024-11"] = month_row(10, 2.0)
+    data["sales2/listOfPdlMonth/|2025-07"] = month_row(20, 3.0)
+    result = await values(data)
+    assert result["vente_totale_energie"] == pytest.approx(42.5)
+    assert result["vente_totale_gains"] == pytest.approx(8.5)
+
+
+async def test_overall_total_is_unknown_without_a_service_date():
+    data = responses()
+    del data["pdl/list/"]["PDLS"][0]["DATE_MISE_EN_SERVICE"]
+    result = await values(data)
+    assert result["vente_totale_gains"] is None
+    assert result["vente_annee_gains"] == pytest.approx(3.5)
+
+
+async def test_missing_month_of_a_past_year_gives_an_unknown_overall_total():
+    data = responses()
+    data["pdl/list/"]["PDLS"][0]["DATE_MISE_EN_SERVICE"] = "2025-06-01"
+    data["sales2/listOfPdlMonth/|2025-07"] = {"message": "profiled data is not complete"}
+    result = await values(data)
+    assert result["vente_totale_gains"] is None
+    assert result["vente_annee_gains"] == pytest.approx(3.5)
+
+
+async def test_past_years_are_read_once_except_last_month():
+    data = responses()
+    data["pdl/list/"]["PDLS"][0]["DATE_MISE_EN_SERVICE"] = "2026-09-01"
+    data["sales2/listOfPdlMonth/|2026-11"] = {"message": "profiled data is not complete"}
+    archive = {}
+    await collect(FakeCall(data), date(2027, 1, 5), archive)
+    call = FakeCall(data)
+    data["sales2/listOfPdlMonth/|2026-11"] = month_row(10, 2.0)
+    result = await collect(call, date(2027, 1, 5), archive)
+    # Novembre, incomplet la première fois, est redemandé.
+    assert asked_months(call) == ["2026-11", "2026-12", "2027-01"]
+    assert result["vente_totale_gains"] == pytest.approx(5.5)
